@@ -31,6 +31,7 @@ function startNotifiers(client, config) {
 
   let lastVideoId = null;
   let wasKickLive = false;
+  let lastKickClipId = null;
   const intervalMs = Number(n.checkIntervalMs) || 120_000;
 
   async function checkYouTube() {
@@ -127,9 +128,54 @@ function startNotifiers(client, config) {
     });
   }
 
+  async function checkKickClips() {
+    if (!n.kickUsername || !n.kickClipsDiscordChannelId) return;
+    const res = await fetch(
+      `https://kick.com/api/v2/channels/${encodeURIComponent(n.kickUsername)}/clips?sort=date&time=all`,
+      { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0' } }
+    );
+    if (!res.ok) return;
+    const data = await res.json();
+    const latest = data?.clips?.[0];
+    if (!latest?.id) return;
+
+    if (lastKickClipId === null) {
+      lastKickClipId = latest.id;
+      return;
+    }
+    if (latest.id === lastKickClipId) return;
+    lastKickClipId = latest.id;
+
+    const channel = await client.channels.fetch(n.kickClipsDiscordChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    const clipPageUrl = `https://kick.com/${n.kickUsername}/clips/${latest.id}`;
+    const creatorName = latest.creator?.username || n.creatorName || 'FLOKY';
+
+    const embed = new EmbedBuilder()
+      .setColor(0x53fc18)
+      .setAuthor({ name: `New Kick Clip • Clipped by ${creatorName}` })
+      .setTitle((latest.title || 'New Kick Clip!').trim())
+      .setURL(clipPageUrl)
+      .setTimestamp(latest.created_at ? new Date(latest.created_at) : new Date());
+
+    if (latest.thumbnail_url) embed.setImage(latest.thumbnail_url);
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel('Watch Clip').setStyle(ButtonStyle.Link).setURL(clipPageUrl)
+    );
+
+    await sendViaWebhook(channel, channel.guild, {
+      content: `🎬 **New Kick clip from ${n.creatorName || 'FLOKY'}!**`,
+      embeds: [embed],
+      components: [row],
+    });
+  }
+
   const tick = () => {
     checkYouTube().catch((err) => console.error('⚠️ YouTube notifier:', err.message));
     checkKick().catch((err) => console.error('⚠️ Kick notifier:', err.message));
+    checkKickClips().catch((err) => console.error('⚠️ Kick clips notifier:', err.message));
   };
 
   tick();
