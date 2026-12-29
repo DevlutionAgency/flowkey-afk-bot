@@ -240,7 +240,6 @@ class AfkBotRunner {
   async connectConfiguredChannel() {
     const channelId = this.cfg.voiceChannelId;
     if (!channelId || /^ID_ROOM/i.test(channelId)) {
-      console.log(`ℹ️ [${this.name}] Aucun voiceChannelId valide configuré.`);
       return false;
     }
 

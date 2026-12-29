@@ -24,6 +24,16 @@
   },
   "bots": [
     {
+      "name": "floky",
+      "tokenEnv": "DISCORD_TOKEN_CONTROLLER",
+      "voiceChannelId": "",
+      "presence": {
+        "status": "online",
+        "activityName": "FLOKY Community",
+        "activityType": "Watching"
+      }
+    },
+    {
       "name": "chloe",
       "tokenEnv": "DISCORD_TOKEN_1",
       "voiceChannelId": "1475237181260828782",
