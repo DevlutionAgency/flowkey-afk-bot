@@ -9,6 +9,17 @@
     "rulesChannelId": "1406351065531682917",
     "announcementsChannelId": "1475772404696481814"
   },
+  "notifications": {
+    "enabled": false,
+    "creatorName": "FLOKY",
+    "checkIntervalMs": 120000,
+    "youtubeChannelId": "",
+    "youtubeDiscordChannelId": "1587424829643034676",
+    "youtubeMentionRoleId": "",
+    "kickUsername": "",
+    "kickDiscordChannelId": "1587424831333470248",
+    "kickMentionRoleId": ""
+  },
   "bots": [
     {
       "name": "chloe",

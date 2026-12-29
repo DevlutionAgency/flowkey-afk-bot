@@ -16,6 +16,7 @@ const {
   SlashCommandBuilder,
 } = require('discord.js');
 const { generateWelcomeCard } = require('./welcomeCard');
+const { startNotifiers } = require('./notifier');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -108,6 +109,7 @@ class AfkBotRunner {
         await this.registerCommands().catch((err) => {
           console.error(`⚠️ [${this.name}] Erreur commandes slash :`, err.message);
         });
+        startNotifiers(readyClient, config);
       }
 
       try {

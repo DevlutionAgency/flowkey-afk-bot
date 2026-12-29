@@ -1,0 +1,139 @@
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } = require('discord.js');
+
+/**
+ * Envoie un message via Webhook "FLOKY Community" dans un salon donné.
+ */
+async function sendViaWebhook(channel, guild, payload) {
+  try {
+    const webhooks = await channel.fetchWebhooks();
+    let wh = webhooks.find((x) => x.name === 'FLOKY Community' && x.token);
+    if (!wh) {
+      wh = await channel.createWebhook({ name: 'FLOKY Community' });
+    }
+    await wh.send({
+      ...payload,
+      username: 'FLOKY Community',
+      avatarURL: guild.iconURL({ extension: 'png', size: 256 }) || undefined,
+    });
+  } catch {
+    await channel.send(payload);
+  }
+}
+
+/**
+ * Démarre la surveillance périodique YouTube (RSS) et Kick (API v2).
+ * @param {import('discord.js').Client} client
+ * @param {object} config
+ */
+function startNotifiers(client, config) {
+  const n = config.notifications;
+  if (!n?.enabled) return;
+
+  let lastVideoId = null;
+  let wasKickLive = false;
+  const intervalMs = Number(n.checkIntervalMs) || 120_000;
+
+  async function checkYouTube() {
+    if (!n.youtubeChannelId || !n.youtubeDiscordChannelId) return;
+    const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(n.youtubeChannelId)}`;
+    const res = await fetch(rssUrl);
+    if (!res.ok) return;
+    const xml = await res.text();
+
+    const entryMatch = xml.match(/<entry>([\s\S]*?)<\/entry>/);
+    if (!entryMatch) return;
+    const entry = entryMatch[1];
+
+    const videoId = entry.match(/<yt:videoId>(.*?)<\/yt:videoId>/)?.[1];
+    const title = entry.match(/<title>(.*?)<\/title>/)?.[1] || 'New YouTube Video!';
+    const link = entry.match(/<link rel="alternate" href="(.*?)"/)?.[1] || `https://youtu.be/${videoId}`;
+    if (!videoId) return;
+
+    // Au premier démarrage, on mémorise la dernière vidéo sans spammer
+    if (lastVideoId === null) {
+      lastVideoId = videoId;
+      return;
+    }
+    if (videoId === lastVideoId) return;
+    lastVideoId = videoId;
+
+    const channel = await client.channels.fetch(n.youtubeDiscordChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    const embed = new EmbedBuilder()
+      .setColor(0xff0000)
+      .setAuthor({ name: n.creatorName || 'FLOKY' })
+      .setTitle(title)
+      .setURL(link)
+      .setImage(`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`)
+      .setTimestamp();
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel('Watch Video').setStyle(ButtonStyle.Link).setURL(link)
+    );
+
+    const mention = n.youtubeMentionRoleId ? `<@&${n.youtubeMentionRoleId}>\n` : '';
+    await sendViaWebhook(channel, channel.guild, {
+      content: `${mention}❤️ **FLOKY just uploaded a new video!**\n🎬 Enjoy watching and don't forget to like & subscribe!`,
+      embeds: [embed],
+      components: [row],
+    });
+  }
+
+  async function checkKick() {
+    if (!n.kickUsername || !n.kickDiscordChannelId) return;
+    const res = await fetch(`https://kick.com/api/v2/channels/${encodeURIComponent(n.kickUsername)}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'FLOKY-Bot/1.0' },
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+
+    const livestream = data?.livestream;
+    const isLive = Boolean(livestream?.is_live);
+
+    if (!isLive) {
+      wasKickLive = false;
+      return;
+    }
+    if (wasKickLive) return;
+    wasKickLive = true;
+
+    const channel = await client.channels.fetch(n.kickDiscordChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    const streamUrl = `https://kick.com/${n.kickUsername}`;
+    const thumb = livestream?.thumbnail?.url || data?.user?.profile_pic || null;
+    const category = livestream?.categories?.[0]?.name;
+
+    const embed = new EmbedBuilder()
+      .setColor(0x53fc18)
+      .setAuthor({ name: `${n.creatorName || 'FLOKY'} is LIVE on Kick!` })
+      .setTitle(livestream?.session_title || 'Live Stream Now!')
+      .setURL(streamUrl)
+      .setDescription(category ? `🎮 Category: **${category}**` : null)
+      .setTimestamp();
+
+    if (thumb) embed.setImage(thumb);
+
+    const row = new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel('Watch Stream').setStyle(ButtonStyle.Link).setURL(streamUrl)
+    );
+
+    const mention = n.kickMentionRoleId ? `<@&${n.kickMentionRoleId}>\n` : '';
+    await sendViaWebhook(channel, channel.guild, {
+      content: `${mention}🟢 **FLOKY is LIVE on Kick!**\n🔥 Come hang out and enjoy the stream!`,
+      embeds: [embed],
+      components: [row],
+    });
+  }
+
+  const tick = () => {
+    checkYouTube().catch((err) => console.error('⚠️ YouTube notifier:', err.message));
+    checkKick().catch((err) => console.error('⚠️ Kick notifier:', err.message));
+  };
+
+  tick();
+  setInterval(tick, intervalMs);
+}
+
+module.exports = { startNotifiers };
