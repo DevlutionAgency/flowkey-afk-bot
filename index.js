@@ -25,6 +25,7 @@ const {
 const { generateWelcomeCard } = require('./welcomeCard');
 const { generateStatsCard } = require('./statsCard');
 const { startNotifiers } = require('./notifier');
+const { setupCommunityFeatures } = require('./communityFeatures');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -96,7 +97,7 @@ class AfkBotRunner {
 
     const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates];
     if (isController) {
-      intents.push(GatewayIntentBits.GuildMembers);
+      intents.push(GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent);
     }
 
     this.client = new Client({ intents });
@@ -138,6 +139,8 @@ class AfkBotRunner {
     });
 
     if (this.isController) {
+      setupCommunityFeatures(this.client, '1587606071793680414');
+
       this.client.on(Events.GuildMemberAdd, (member) => {
         this.sendWelcomeMessage(member).catch((err) => {
           console.error(`⚠️ [${this.name}] Erreur message welcome :`, err.message);
@@ -419,8 +422,18 @@ class AfkBotRunner {
           .setDescription('Tester la carte de bienvenue dans #welcome')
       );
 
+    const hamsaCmd = new SlashCommandBuilder()
+      .setName('hamsa')
+      .setDescription('Send a secret whisper to a member in #hamsa')
+      .addUserOption((opt) =>
+        opt.setName('membre').setDescription('Who should receive this whisper?').setRequired(true)
+      )
+      .addStringOption((opt) =>
+        opt.setName('message').setDescription('Your secret message').setRequired(true)
+      );
+
     const rest = new REST({ version: '10' }).setToken(this.token);
-    const body = [cmd.toJSON()];
+    const body = [cmd.toJSON(), hamsaCmd.toJSON()];
 
     if (this.guildId && !/^ID_DU_SERVEUR/i.test(this.guildId)) {
       await rest.put(Routes.applicationGuildCommands(this.client.user.id, this.guildId), { body });
