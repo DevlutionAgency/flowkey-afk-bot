@@ -290,10 +290,25 @@ class AfkBotRunner {
       `📌 Check out <#${w.rulesChannelId}> and <#${w.announcementsChannelId}> so you never miss any live streams or events!`,
     ];
 
-    await channel.send({
+    const payload = {
       content: lines.join('\n'),
       files: [attachment],
-    });
+    };
+
+    try {
+      const webhooks = await channel.fetchWebhooks();
+      let wh = webhooks.find((x) => x.name === 'FLOKY Community' && x.token);
+      if (!wh) {
+        wh = await channel.createWebhook({ name: 'FLOKY Community' });
+      }
+      await wh.send({
+        ...payload,
+        username: 'FLOKY Community',
+        avatarURL: member.guild.iconURL({ extension: 'png', size: 256 }) || undefined,
+      });
+    } catch {
+      await channel.send(payload);
+    }
   }
 
   async registerCommands() {
