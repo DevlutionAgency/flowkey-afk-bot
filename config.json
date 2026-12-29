@@ -1,0 +1,68 @@
+{
+  "guildId": "1405400615928201377",
+  "reconnectDelayMs": 5000,
+  "startupDelayMs": 1500,
+  "allowedRoleIds": [],
+  "bots": [
+    {
+      "name": "chloe",
+      "tokenEnv": "DISCORD_TOKEN_1",
+      "voiceChannelId": "1475237181260828782",
+      "selfMute": true,
+      "selfDeaf": false,
+      "presence": {
+        "status": "online",
+        "activityName": "Flowkey Communauté",
+        "activityType": "Watching"
+      }
+    },
+    {
+      "name": "leaa",
+      "tokenEnv": "DISCORD_TOKEN_2",
+      "voiceChannelId": "1475237181260828782",
+      "selfMute": false,
+      "selfDeaf": false,
+      "presence": {
+        "status": "idle",
+        "activityName": "Spotify",
+        "activityType": "Listening"
+      }
+    },
+    {
+      "name": "yasminaa",
+      "tokenEnv": "DISCORD_TOKEN_3",
+      "voiceChannelId": "1475237273871319283",
+      "selfMute": true,
+      "selfDeaf": false,
+      "presence": {
+        "status": "online",
+        "activityName": "",
+        "activityType": "Playing"
+      }
+    },
+    {
+      "name": "enzo",
+      "tokenEnv": "DISCORD_TOKEN_4",
+      "voiceChannelId": "1475880481060028537",
+      "selfMute": true,
+      "selfDeaf": true,
+      "presence": {
+        "status": "dnd",
+        "activityName": "Chill",
+        "activityType": "Listening"
+      }
+    },
+    {
+      "name": "zack",
+      "tokenEnv": "DISCORD_TOKEN_5",
+      "voiceChannelId": "1475768004645224605",
+      "selfMute": true,
+      "selfDeaf": false,
+      "presence": {
+        "status": "online",
+        "activityName": "Flowkey",
+        "activityType": "Playing"
+      }
+    }
+  ]
+}
