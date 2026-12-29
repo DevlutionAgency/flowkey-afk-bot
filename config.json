@@ -1,5 +1,6 @@
 {
   "guildId": "1405400615928201377",
+  "verifiedRoleId": "1476867650775814227",
   "reconnectDelayMs": 5000,
   "startupDelayMs": 1500,
   "allowedRoleIds": [],

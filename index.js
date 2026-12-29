@@ -377,6 +377,19 @@ class AfkBotRunner {
   }
 
   async handleInteraction(interaction) {
+    if (interaction.isButton() && interaction.customId === 'btn_verify_member') {
+      const roleId = config.verifiedRoleId || '1476867650775814227';
+      const member = interaction.member;
+      if (!member) return;
+      if (member.roles.cache.has(roleId)) {
+        await interaction.reply({ content: '✅ You are already verified!', ephemeral: true });
+        return;
+      }
+      await member.roles.add(roleId);
+      await interaction.reply({ content: '✅ You are now verified! Welcome to **FLOKY Community**!', ephemeral: true });
+      return;
+    }
+
     if (!interaction.isChatInputCommand() || interaction.commandName !== 'afk') return;
 
     if (!this.hasPermission(interaction)) {
