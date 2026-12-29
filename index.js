@@ -23,6 +23,7 @@ const {
   TextInputStyle,
 } = require('discord.js');
 const { generateWelcomeCard } = require('./welcomeCard');
+const { generateStatsCard } = require('./statsCard');
 const { startNotifiers } = require('./notifier');
 const {
   VoiceConnectionStatus,
@@ -117,6 +118,8 @@ class AfkBotRunner {
           console.error(`⚠️ [${this.name}] Erreur commandes slash :`, err.message);
         });
         startNotifiers(readyClient, config);
+        this.updateStatsDashboard().catch(() => {});
+        setInterval(() => this.updateStatsDashboard().catch(() => {}), 30 * 60 * 1000);
       }
 
       try {
@@ -316,6 +319,59 @@ class AfkBotRunner {
       });
     } catch {
       await channel.send(payload);
+    }
+  }
+
+  async updateStatsDashboard() {
+    const statsChannelId = '1587434860862246922';
+    const guild = await this.client.guilds.fetch(this.guildId).catch(() => null);
+    const ch = await this.client.channels.fetch(statsChannelId).catch(() => null);
+    if (!guild || !ch || !ch.isTextBased()) return;
+
+    let kickFollowers = '135';
+    let kickStatus = 'Offline';
+    try {
+      const kr = await fetch('https://kick.com/api/v2/channels/its-floky', {
+        headers: { Accept: 'application/json', 'User-Agent': 'FLOKY-Bot/1.0' },
+      });
+      if (kr.ok) {
+        const kd = await kr.json();
+        kickFollowers = String(kd.followers_count ?? 135);
+        kickStatus = kd.livestream?.is_live ? 'LIVE NOW' : 'Offline';
+      }
+    } catch {}
+
+    const buf = await generateStatsCard({
+      youtubeSubs: '@Its.floky2',
+      youtubeVideos: 'youtube.com/@Its.floky2',
+      kickFollowers,
+      kickStatus,
+      discordMembers: String(guild.memberCount || 0),
+      discordChannels: String(guild.channels.cache.size || 0),
+      discordBoosts: String(guild.premiumSubscriptionCount || 0),
+    });
+
+    const attachment = new AttachmentBuilder(buf, { name: 'floky-stats.png' });
+    const oldMsgs = await ch.messages.fetch({ limit: 5 }).catch(() => null);
+    if (oldMsgs) {
+      for (const m of oldMsgs.values()) {
+        await m.delete().catch(() => {});
+      }
+    }
+
+    const webhooks = await ch.fetchWebhooks().catch(() => null);
+    let wh = webhooks?.find((x) => x.name === 'FLOKY Community' && x.token);
+    if (!wh) {
+      wh = await ch.createWebhook({ name: 'FLOKY Community' }).catch(() => null);
+    }
+    if (wh) {
+      await wh.send({
+        files: [attachment],
+        username: 'FLOKY Community',
+        avatarURL: guild.iconURL({ extension: 'png', size: 256 }) || undefined,
+      });
+    } else {
+      await ch.send({ files: [attachment] });
     }
   }
 
