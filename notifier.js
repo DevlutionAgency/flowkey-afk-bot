@@ -32,6 +32,7 @@ function startNotifiers(client, config) {
   let lastVideoId = null;
   let wasKickLive = false;
   let lastKickClipId = null;
+  let lastFridaySent = null;
   const intervalMs = Number(n.checkIntervalMs) || 120_000;
 
   async function checkYouTube() {
@@ -172,10 +173,63 @@ function startNotifiers(client, config) {
     });
   }
 
+  async function checkFridayAjr() {
+    if (!n.ajrDiscordChannelId) return;
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Casablanca',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      weekday: 'short',
+      hour: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+
+    const getPart = (type) => parts.find((p) => p.type === type)?.value;
+    if (getPart('weekday') !== 'Fri') return;
+    const hour = Number(getPart('hour'));
+    if (hour < 9) return;
+
+    const dateKey = `${getPart('year')}-${getPart('month')}-${getPart('day')}`;
+    if (lastFridaySent === dateKey) return;
+
+    const channel = await client.channels.fetch(n.ajrDiscordChannelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    // Éviter le double envoi en cas de redémarrage le vendredi
+    const recent = await channel.messages.fetch({ limit: 5 }).catch(() => null);
+    const alreadyToday = recent?.some((m) => {
+      const msgDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Casablanca' }).format(m.createdAt);
+      return msgDate === dateKey && m.content?.includes('surahquran.com/18.html');
+    });
+    if (alreadyToday) {
+      lastFridaySent = dateKey;
+      return;
+    }
+
+    lastFridaySent = dateKey;
+    const mention = n.ajrMentionRoleId ? `<@&${n.ajrMentionRoleId}> ` : '';
+
+    await sendViaWebhook(channel, channel.guild, {
+      content: [
+        '﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا﴾',
+        '',
+        'نسأل الله أن يجعل هذه الجمعة خيرًا وبركةً وراحةً لقلوبكم جميعًا.',
+        '',
+        '• رابط مباشر لسورة الكهف',
+        'https://surahquran.com/18.html',
+        '',
+        `${mention}@here`,
+      ].join('\n'),
+    });
+  }
+
   const tick = () => {
     checkYouTube().catch((err) => console.error('⚠️ YouTube notifier:', err.message));
     checkKick().catch((err) => console.error('⚠️ Kick notifier:', err.message));
     checkKickClips().catch((err) => console.error('⚠️ Kick clips notifier:', err.message));
+    checkFridayAjr().catch((err) => console.error('⚠️ Friday Ajr notifier:', err.message));
   };
 
   tick();

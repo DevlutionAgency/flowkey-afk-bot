@@ -20,7 +20,9 @@
     "kickUsername": "its-floky",
     "kickDiscordChannelId": "1587424831333470248",
     "kickClipsDiscordChannelId": "1587416227670790277",
-    "kickMentionRoleId": "1587428336936951898"
+    "kickMentionRoleId": "1587428336936951898",
+    "ajrDiscordChannelId": "1587436786525937745",
+    "ajrMentionRoleId": "1587516340321783820"
   },
   "bots": [
     {
