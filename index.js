@@ -541,6 +541,78 @@ class AfkBotRunner {
         return;
       }
 
+      if (cid === 'ticket_info') {
+        const embed = new EmbedBuilder()
+          .setTitle('⚠️  Ticket System — Important Information')
+          .setColor(0xff3b5c)
+          .setDescription(
+            [
+              '**Before opening a ticket, please note:**',
+              '• Sharing, leaking, screenshotting, or streaming ticket contents is **strictly prohibited** and results in a permanent ban.',
+              '• All tickets are logged and archived for staff review.',
+              '• Please explain your issue clearly and be respectful to the staff team.',
+              '• Do **not** open a ticket for Staff Applications — use **Apply** in <#1587434858756579488> instead.',
+            ].join('\n')
+          )
+          .setFooter({ text: 'FLOKY Community • Support' });
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+      }
+
+      if (cid === 'ticket_open') {
+        await interaction.deferReply({ ephemeral: true });
+        const guild = interaction.guild;
+        const safeName = interaction.user.username.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16) || 'user';
+        const existing = guild.channels.cache.find(
+          (c) => c.parentId === '1476875775008313405' && c.name === `ticket-${safeName}`
+        );
+        if (existing) {
+          await interaction.editReply(`ℹ️ You already have an open ticket: ${existing}`);
+          return;
+        }
+
+        const staffRoles = ['1475064294151295017', '1476866552304238654', '1476874608941469778'];
+        const overwrites = [
+          { id: guild.id, deny: [PermissionFlagsBits.ViewChannel] },
+          {
+            id: interaction.user.id,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles],
+          },
+          ...staffRoles.map((rid) => ({
+            id: rid,
+            allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.ManageMessages],
+          })),
+        ];
+
+        const ticketChan = await guild.channels.create({
+          name: `ticket-${safeName}`,
+          type: ChannelType.GuildText,
+          parent: '1476875775008313405',
+          permissionOverwrites: overwrites,
+        });
+
+        const closeRow = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId('ticket_close').setLabel('Close Ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger)
+        );
+        const ticketEmbed = new EmbedBuilder()
+          .setTitle('🎫  Support Ticket')
+          .setColor(0xff3b5c)
+          .setDescription(`Hello ${interaction.user}! Please describe your issue clearly and our staff team will assist you shortly.`)
+          .setTimestamp();
+
+        await ticketChan.send({ content: `${interaction.user}`, embeds: [ticketEmbed], components: [closeRow] });
+        await interaction.editReply(`✅ Your ticket has been created: ${ticketChan}`);
+        return;
+      }
+
+      if (cid === 'ticket_close') {
+        await interaction.reply('🔒 Closing this ticket in 3 seconds...');
+        setTimeout(() => {
+          interaction.channel?.delete().catch(() => {});
+        }, 3000);
+        return;
+      }
+
       if (cid === 'startup_apply') {
         const modal = new ModalBuilder()
           .setCustomId('modal_staff_apply')
