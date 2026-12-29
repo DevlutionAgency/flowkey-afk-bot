@@ -102,11 +102,11 @@ async function generateWelcomeCard({ username, avatarUrl, memberCount }) {
   if (memberCount) {
     ctx.font = '600 15px sans-serif';
     ctx.fillStyle = '#9ca3af';
-    ctx.fillText(`Membre #${memberCount}  •  FLOKY Communauté`, 255, 194);
+    ctx.fillText(`Member #${memberCount}  •  FLOKY Community`, 255, 194);
   } else {
     ctx.font = '600 15px sans-serif';
     ctx.fillStyle = '#9ca3af';
-    ctx.fillText('FLOKY Communauté', 255, 194);
+    ctx.fillText('FLOKY Community', 255, 194);
   }
   ctx.restore();
 

@@ -284,10 +284,10 @@ class AfkBotRunner {
 
     const attachment = new AttachmentBuilder(buffer, { name: 'welcome.png' });
     const lines = [
-      `❤️ **Bienvenue sur FLOKY Communauté, ${member} !**`,
-      `✨ Installe-toi bien, on te souhaite un super moment parmi nous.`,
+      `❤️ **Welcome to FLOKY Community, ${member}!**`,
+      `✨ Make yourself at home and have an awesome time with us.`,
       ``,
-      `📌 Pense à jeter un œil à <#${w.rulesChannelId}> et <#${w.announcementsChannelId}> pour ne rien rater des lives et events !`,
+      `📌 Check out <#${w.rulesChannelId}> and <#${w.announcementsChannelId}> so you never miss any live streams or events!`,
     ];
 
     await channel.send({
