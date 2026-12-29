@@ -10,13 +10,13 @@
     "announcementsChannelId": "1475772404696481814"
   },
   "notifications": {
-    "enabled": false,
+    "enabled": true,
     "creatorName": "FLOKY",
     "checkIntervalMs": 120000,
-    "youtubeChannelId": "",
+    "youtubeChannelId": "UCz3IilKmcTH-REzVfXNyEZg",
     "youtubeDiscordChannelId": "1587424829643034676",
     "youtubeMentionRoleId": "",
-    "kickUsername": "",
+    "kickUsername": "its-floky",
     "kickDiscordChannelId": "1587424831333470248",
     "kickMentionRoleId": ""
   },
