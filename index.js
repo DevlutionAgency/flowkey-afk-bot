@@ -4,16 +4,23 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const {
+  ActionRowBuilder,
   ActivityType,
   AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
   ChannelType,
   Client,
+  EmbedBuilder,
   Events,
   GatewayIntentBits,
+  ModalBuilder,
   PermissionFlagsBits,
   REST,
   Routes,
   SlashCommandBuilder,
+  TextInputBuilder,
+  TextInputStyle,
 } = require('discord.js');
 const { generateWelcomeCard } = require('./welcomeCard');
 const { startNotifiers } = require('./notifier');
@@ -287,9 +294,9 @@ class AfkBotRunner {
     const attachment = new AttachmentBuilder(buffer, { name: 'welcome.png' });
     const lines = [
       `❤️ **Welcome to FLOKY Community, ${member}!**`,
-      `✨ Make yourself at home and have an awesome time with us.`,
+      `✨ We hope you have an awesome time with us!`,
       ``,
-      `📌 Check out <#${w.rulesChannelId}> and <#${w.announcementsChannelId}> so you never miss any live streams or events!`,
+      `📌 Important — check out <#1587434858756579488> to learn everything about the server, grab roles, and read <#${w.rulesChannelId}>!`,
     ];
 
     const payload = {
@@ -377,16 +384,166 @@ class AfkBotRunner {
   }
 
   async handleInteraction(interaction) {
-    if (interaction.isButton() && interaction.customId === 'btn_verify_member') {
-      const roleId = config.verifiedRoleId || '1476867650775814227';
-      const member = interaction.member;
-      if (!member) return;
-      if (member.roles.cache.has(roleId)) {
-        await interaction.reply({ content: '✅ You are already verified!', ephemeral: true });
+    if (interaction.isButton()) {
+      const cid = interaction.customId;
+
+      if (cid === 'btn_verify_member') {
+        const roleId = config.verifiedRoleId || '1476867650775814227';
+        const member = interaction.member;
+        if (!member) return;
+        if (member.roles.cache.has(roleId)) {
+          await interaction.reply({ content: '✅ You are already verified!', ephemeral: true });
+          return;
+        }
+        await member.roles.add(roleId);
+        await interaction.reply({ content: '✅ You are now verified! Welcome to **FLOKY Community**!', ephemeral: true });
         return;
       }
-      await member.roles.add(roleId);
-      await interaction.reply({ content: '✅ You are now verified! Welcome to **FLOKY Community**!', ephemeral: true });
+
+      if (cid === 'startup_rules') {
+        const embed = new EmbedBuilder()
+          .setTitle('📕  FLOKY Community — Server Rules')
+          .setColor(0xff3b5c)
+          .setDescription(
+            [
+              '**1.** Treat everyone with respect — no harassment, hate speech, or toxicity.',
+              '**2.** No spam, flooding, or excessive pings.',
+              '**3.** No self-promotion or unauthorized advertising / scam links.',
+              '**4.** Keep voice channels clean — no screaming or ear-rape.',
+              '**5.** Keep all chats, avatars, and usernames SFW.',
+              '**6.** Follow Discord\'s Terms of Service & Community Guidelines.',
+              '',
+              'Need help? Open a ticket in <#1476876630143008789>.'
+            ].join('\n')
+          );
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+      }
+
+      if (cid === 'startup_info') {
+        const embed = new EmbedBuilder()
+          .setTitle('📖  FLOKY Community — Server Guide')
+          .setColor(0xff3b5c)
+          .setDescription(
+            [
+              '• 📢 <#1475772404696481814> — Official server news & updates',
+              '• 🔴 <#1587424829643034676> — Automatic alerts for new YouTube videos',
+              '• 🟢 <#1587424831333470248> — Automatic alerts when FLOKY goes LIVE on Kick',
+              '• 🎬 <#1587416227670790277> — Best clips from Kick streams',
+              '• 💬 <#1475769788117553214> — Main community chat',
+              '• 🎮 <#1587452246323494975> / <#1477192345924534333> — Find teammates (Valorant, CS2, RL & more)',
+              '• 🎫 <#1476876630143008789> — Contact Staff & Support'
+            ].join('\n')
+          );
+        await interaction.reply({ embeds: [embed], ephemeral: true });
+        return;
+      }
+
+      if (cid === 'startup_roles') {
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder()
+            .setCustomId('toggle_role_1587428336936951898')
+            .setLabel('FLOKY Notifications')
+            .setEmoji('🔴')
+            .setStyle(ButtonStyle.Secondary),
+          new ButtonBuilder()
+            .setCustomId('toggle_role_1587428338656616458')
+            .setLabel('Giveaway Notifications')
+            .setEmoji('🎉')
+            .setStyle(ButtonStyle.Secondary)
+        );
+        await interaction.reply({
+          content: '🎭 **Click a button below to add or remove a notification role:**',
+          components: [row],
+          ephemeral: true,
+        });
+        return;
+      }
+
+      if (cid.startsWith('toggle_role_')) {
+        const roleId = cid.replace('toggle_role_', '');
+        const member = interaction.member;
+        if (!member) return;
+        if (member.roles.cache.has(roleId)) {
+          await member.roles.remove(roleId);
+          await interaction.reply({ content: `➖ Removed <@&${roleId}>.`, ephemeral: true });
+        } else {
+          await member.roles.add(roleId);
+          await interaction.reply({ content: `✅ Added <@&${roleId}>!`, ephemeral: true });
+        }
+        return;
+      }
+
+      if (cid === 'startup_socials') {
+        await interaction.reply({
+          ephemeral: true,
+          content: [
+            '🌐 **Follow FLOKY everywhere:**',
+            '• 🟢 **Kick:** https://kick.com/its-floky',
+            '• 🔴 **YouTube:** https://www.youtube.com/@Its.floky2',
+          ].join('\n'),
+        });
+        return;
+      }
+
+      if (cid === 'startup_apply') {
+        const modal = new ModalBuilder()
+          .setCustomId('modal_staff_apply')
+          .setTitle('FLOKY Staff Application');
+
+        const roleInput = new TextInputBuilder()
+          .setCustomId('apply_role')
+          .setLabel('Which position? (Mod / Helper / Event / Clip)')
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true);
+
+        const ageInput = new TextInputBuilder()
+          .setCustomId('apply_age')
+          .setLabel('Your age & timezone')
+          .setStyle(TextInputStyle.Short)
+          .setRequired(true);
+
+        const expInput = new TextInputBuilder()
+          .setCustomId('apply_exp')
+          .setLabel('Experience & why you want to join FLOKY Staff')
+          .setStyle(TextInputStyle.Paragraph)
+          .setRequired(true);
+
+        modal.addComponents(
+          new ActionRowBuilder().addComponents(roleInput),
+          new ActionRowBuilder().addComponents(ageInput),
+          new ActionRowBuilder().addComponents(expInput)
+        );
+        await interaction.showModal(modal);
+        return;
+      }
+    }
+
+    if (interaction.isModalSubmit() && interaction.customId === 'modal_staff_apply') {
+      const role = interaction.fields.getTextInputValue('apply_role');
+      const age = interaction.fields.getTextInputValue('apply_age');
+      const exp = interaction.fields.getTextInputValue('apply_exp');
+
+      const staffChat = await this.client.channels.fetch('1406351065531682920').catch(() => null);
+      if (staffChat && staffChat.isTextBased()) {
+        const embed = new EmbedBuilder()
+          .setTitle('📝  New Staff Application')
+          .setColor(0xff3b5c)
+          .setThumbnail(interaction.user.displayAvatarURL({ size: 256 }))
+          .addFields(
+            { name: 'Applicant', value: `${interaction.user} (\`${interaction.user.tag}\`)`, inline: true },
+            { name: 'Position', value: role, inline: true },
+            { name: 'Age & Timezone', value: age, inline: true },
+            { name: 'Experience & Motivation', value: exp, inline: false }
+          )
+          .setTimestamp();
+        await staffChat.send({ embeds: [embed] });
+      }
+
+      await interaction.reply({
+        content: '✅ **Your Staff application has been submitted!** Our team will review it soon.',
+        ephemeral: true,
+      });
       return;
     }
 
