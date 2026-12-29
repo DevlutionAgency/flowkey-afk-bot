@@ -15,10 +15,10 @@
     "checkIntervalMs": 120000,
     "youtubeChannelId": "UCz3IilKmcTH-REzVfXNyEZg",
     "youtubeDiscordChannelId": "1587424829643034676",
-    "youtubeMentionRoleId": "",
+    "youtubeMentionRoleId": "1587428336936951898",
     "kickUsername": "its-floky",
     "kickDiscordChannelId": "1587424831333470248",
-    "kickMentionRoleId": ""
+    "kickMentionRoleId": "1587428336936951898"
   },
   "bots": [
     {
