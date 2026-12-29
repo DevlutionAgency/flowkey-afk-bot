@@ -5,6 +5,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {
   ActivityType,
+  AttachmentBuilder,
   ChannelType,
   Client,
   Events,
@@ -14,6 +15,7 @@ const {
   Routes,
   SlashCommandBuilder,
 } = require('discord.js');
+const { generateWelcomeCard } = require('./welcomeCard');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -83,12 +85,12 @@ class AfkBotRunner {
     this.reconnectTimer = null;
     this.isConnecting = false;
 
-    this.client = new Client({
-      intents: [
-        GatewayIntentBits.Guilds,
-        GatewayIntentBits.GuildVoiceStates,
-      ],
-    });
+    const intents = [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates];
+    if (isController) {
+      intents.push(GatewayIntentBits.GuildMembers);
+    }
+
+    this.client = new Client({ intents });
 
     this.bindEvents();
   }
@@ -124,6 +126,12 @@ class AfkBotRunner {
     });
 
     if (this.isController) {
+      this.client.on(Events.GuildMemberAdd, (member) => {
+        this.sendWelcomeMessage(member).catch((err) => {
+          console.error(`⚠️ [${this.name}] Erreur message welcome :`, err.message);
+        });
+      });
+
       this.client.on(Events.InteractionCreate, (interaction) => {
         this.handleInteraction(interaction).catch((err) => {
           console.error(`⚠️ [${this.name}] Erreur interaction :`, err.message);
@@ -259,6 +267,35 @@ class AfkBotRunner {
     return `• **${this.name}** (${this.client.user?.tag ?? '…'}) → ${chan} \`[${state}]\``;
   }
 
+  async sendWelcomeMessage(member) {
+    const w = config.welcome;
+    if (!w?.enabled || !w?.channelId) return;
+    if (member.guild.id !== this.guildId) return;
+
+    const channel = await this.client.channels.fetch(w.channelId).catch(() => null);
+    if (!channel || !channel.isTextBased()) return;
+
+    const avatarUrl = member.user.displayAvatarURL({ extension: 'png', size: 256 });
+    const buffer = await generateWelcomeCard({
+      username: member.user.username,
+      avatarUrl,
+      memberCount: member.guild.memberCount,
+    });
+
+    const attachment = new AttachmentBuilder(buffer, { name: 'welcome.png' });
+    const lines = [
+      `❤️ **Bienvenue sur FLOKY Communauté, ${member} !**`,
+      `✨ Installe-toi bien, on te souhaite un super moment parmi nous.`,
+      ``,
+      `📌 Pense à jeter un œil à <#${w.rulesChannelId}> et <#${w.announcementsChannelId}> pour ne rien rater des lives et events !`,
+    ];
+
+    await channel.send({
+      content: lines.join('\n'),
+      files: [attachment],
+    });
+  }
+
   async registerCommands() {
     const cmd = new SlashCommandBuilder()
       .setName('afk')
@@ -296,6 +333,11 @@ class AfkBotRunner {
           .addStringOption((opt) =>
             opt.setName('bot').setDescription('Nom du bot (laisser vide pour tous)').setRequired(false)
           )
+      )
+      .addSubcommand((sub) =>
+        sub
+          .setName('test-welcome')
+          .setDescription('Tester la carte de bienvenue dans #welcome')
       );
 
     const rest = new REST({ version: '10' }).setToken(this.token);
@@ -383,11 +425,32 @@ class AfkBotRunner {
         await r.connectConfiguredChannel().catch(() => {});
       }
       await interaction.editReply(`✅ Reconnexion lancée pour ${targets.length} bot(s).`);
+      return;
+    }
+
+    if (sub === 'test-welcome') {
+      await interaction.deferReply({ ephemeral: true });
+      await this.sendWelcomeMessage(interaction.member);
+      await interaction.editReply(`✅ Carte de bienvenue envoyée dans <#${config.welcome?.channelId}> !`);
     }
   }
 
   async start() {
-    await this.client.login(this.token);
+    try {
+      await this.client.login(this.token);
+    } catch (err) {
+      if (this.isController && /disallowed intents/i.test(err.message)) {
+        console.warn(`⚠️ [${this.name}] Server Members Intent désactivé sur le Portail Dev — redémarrage sans welcome auto.`);
+        this.client.destroy();
+        this.client = new Client({
+          intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+        });
+        this.bindEvents();
+        await this.client.login(this.token);
+        return;
+      }
+      throw err;
+    }
   }
 
   destroy() {

@@ -3,6 +3,12 @@
   "reconnectDelayMs": 5000,
   "startupDelayMs": 1500,
   "allowedRoleIds": [],
+  "welcome": {
+    "enabled": true,
+    "channelId": "1477106492946776208",
+    "rulesChannelId": "1406351065531682917",
+    "announcementsChannelId": "1475772404696481814"
+  },
   "bots": [
     {
       "name": "chloe",
