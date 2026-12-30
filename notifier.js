@@ -103,19 +103,49 @@ function startNotifiers(client, config) {
     const channel = await client.channels.fetch(n.kickDiscordChannelId).catch(() => null);
     if (!channel || !channel.isTextBased()) return;
 
+    const sessionTitle = livestream?.session_title || 'Live Stream Now!';
+    // Éviter les doublons si le bot redémarre pendant un live
+    const recentMsgs = await channel.messages.fetch({ limit: 3 }).catch(() => null);
+    const alreadyPosted = recentMsgs?.some((m) => {
+      const ageMs = Date.now() - m.createdTimestamp;
+      return ageMs < 3 * 60 * 60 * 1000 && m.embeds?.[0]?.title === sessionTitle;
+    });
+    if (alreadyPosted) return;
+
+    // Si Kick n'a pas encore généré la miniature live, attendre 30s et réessayer
+    let streamThumb = livestream?.thumbnail?.url || livestream?.thumbnail?.src || null;
+    if (!streamThumb) {
+      await new Promise((r) => setTimeout(r, 30_000));
+      const retryRes = await fetch(`https://kick.com/api/v2/channels/${encodeURIComponent(n.kickUsername)}`, {
+        headers: { Accept: 'application/json', 'User-Agent': 'FLOKY-Bot/1.0' },
+      }).catch(() => null);
+      if (retryRes?.ok) {
+        const retryData = await retryRes.json();
+        streamThumb = retryData?.livestream?.thumbnail?.url || retryData?.livestream?.thumbnail?.src || null;
+      }
+    }
+
     const streamUrl = `https://kick.com/${n.kickUsername}`;
-    const thumb = livestream?.thumbnail?.url || data?.user?.profile_pic || null;
+    const avatarPic = data?.user?.profile_pic || null;
     const category = livestream?.categories?.[0]?.name;
 
     const embed = new EmbedBuilder()
       .setColor(0x53fc18)
-      .setAuthor({ name: `${n.creatorName || 'FLOKY'} is LIVE on Kick!` })
-      .setTitle(livestream?.session_title || 'Live Stream Now!')
+      .setAuthor({ name: `${n.creatorName || 'FLOKY'} is LIVE on Kick!`, iconURL: avatarPic || undefined })
+      .setTitle(sessionTitle)
       .setURL(streamUrl)
       .setDescription(category ? `🎮 Category: **${category}**` : null)
       .setTimestamp();
 
-    if (thumb) embed.setImage(thumb);
+    if (streamThumb) {
+      const sep = streamThumb.includes('?') ? '&' : '?';
+      embed.setImage(`${streamThumb}${sep}t=${Date.now()}`);
+    } else if (data?.banner_image?.url) {
+      embed.setImage(data.banner_image.url);
+    }
+    if (avatarPic) {
+      embed.setThumbnail(avatarPic);
+    }
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder().setLabel('Watch Stream').setStyle(ButtonStyle.Link).setURL(streamUrl)
