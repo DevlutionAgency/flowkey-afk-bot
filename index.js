@@ -121,6 +121,7 @@ class AfkBotRunner {
         });
         startNotifiers(readyClient, config);
         startStaffAutomation(readyClient, this.guildId);
+        this.syncBotAutoRoles(readyClient).catch(() => {});
         this.updateStatsDashboard().catch(() => {});
         setInterval(() => this.updateStatsDashboard().catch(() => {}), 30 * 60 * 1000);
       }
@@ -144,6 +145,7 @@ class AfkBotRunner {
       setupCommunityFeatures(this.client, '1587606071793680414');
 
       this.client.on(Events.GuildMemberAdd, (member) => {
+        this.syncBotAutoRoles(this.client).catch(() => {});
         this.sendWelcomeMessage(member).catch((err) => {
           console.error(`⚠️ [${this.name}] Erreur message welcome :`, err.message);
         });
@@ -172,6 +174,24 @@ class AfkBotRunner {
       status: p.status || 'online',
       activities,
     });
+  }
+
+  async syncBotAutoRoles(readyClient) {
+    const guild = await readyClient.guilds.fetch(this.guildId).catch(() => null);
+    if (!guild) return;
+
+    for (const [name, runner] of runners.entries()) {
+      const roleId = runner.cfg?.autoRoleId;
+      const botId = runner.client.user?.id;
+      if (!roleId || !botId) continue;
+
+      const member = await guild.members.fetch(botId).catch(() => null);
+      if (member && !member.roles.cache.has(roleId)) {
+        await member.roles.add(roleId, `Auto-role pour bot ${name}`).catch((err) => {
+          console.warn(`⚠️ [${name}] Impossible d'ajouter autoRoleId ${roleId}:`, err.message);
+        });
+      }
+    }
   }
 
   scheduleReconnect(reason) {
