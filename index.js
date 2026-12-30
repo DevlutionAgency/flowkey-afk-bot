@@ -26,6 +26,7 @@ const { generateWelcomeCard } = require('./welcomeCard');
 const { generateStatsCard } = require('./statsCard');
 const { startNotifiers } = require('./notifier');
 const { setupCommunityFeatures } = require('./communityFeatures');
+const { startStaffAutomation } = require('./staffAutomation');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -119,6 +120,7 @@ class AfkBotRunner {
           console.error(`⚠️ [${this.name}] Erreur commandes slash :`, err.message);
         });
         startNotifiers(readyClient, config);
+        startStaffAutomation(readyClient, this.guildId);
         this.updateStatsDashboard().catch(() => {});
         setInterval(() => this.updateStatsDashboard().catch(() => {}), 30 * 60 * 1000);
       }
