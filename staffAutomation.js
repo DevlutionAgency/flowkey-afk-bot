@@ -4,6 +4,8 @@ const CHANNELS = {
   chat: '1475769788117553214',
   games: '1477192383446909092',
   sadaka: '1587436784411738205',
+  memes: '1587418254949883986',
+  designs: '1587418256850034842',
   flokyNotifs: '1587416221559558256',
 };
 
@@ -92,6 +94,28 @@ function startStaffAutomation(client, guildId) {
         .setDescription(text)
         .setFooter({ text: 'FLOKY Admin • Sadaqa' });
       await sendAsPersona(sadakaChan, guild, 'FLOKY Admin • Staff', { embeds: [embed] });
+    }
+
+    // 4. Animation #😂・memes (toutes les 48h si calme)
+    const memesChan = await client.channels.fetch(CHANNELS.memes).catch(() => null);
+    if (memesChan && memesChan.isTextBased() && (await shouldPost(memesChan, 48))) {
+      const embed = new EmbedBuilder()
+        .setColor(0xf59e0b)
+        .setTitle('😂 Meme Drop!')
+        .setDescription('Got a funny gaming clip or meme? Drop it here and make the community laugh!')
+        .setFooter({ text: 'FLOKY Mod • Memes' });
+      await sendAsPersona(memesChan, guild, 'FLOKY Mod • Staff', { embeds: [embed] });
+    }
+
+    // 5. Animation #🎨・designs (toutes les 72h si calme)
+    const designsChan = await client.channels.fetch(CHANNELS.designs).catch(() => null);
+    if (designsChan && designsChan.isTextBased() && (await shouldPost(designsChan, 72))) {
+      const embed = new EmbedBuilder()
+        .setColor(0xa855f7)
+        .setTitle('🎨 Design & Art Showcase')
+        .setDescription('Share your latest banners, thumbnails, edits, or artwork here for feedback from the community!')
+        .setFooter({ text: 'FLOKY Admin • Creative' });
+      await sendAsPersona(designsChan, guild, 'FLOKY Admin • Staff', { embeds: [embed] });
     }
   }
 

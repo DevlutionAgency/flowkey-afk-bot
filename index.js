@@ -27,6 +27,7 @@ const { generateStatsCard } = require('./statsCard');
 const { startNotifiers } = require('./notifier');
 const { setupCommunityFeatures } = require('./communityFeatures');
 const { startStaffAutomation } = require('./staffAutomation');
+const { registerStaffCommands, handleStaffInteraction } = require('./staffCommands');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -124,6 +125,10 @@ class AfkBotRunner {
         this.syncBotAutoRoles(readyClient).catch(() => {});
         this.updateStatsDashboard().catch(() => {});
         setInterval(() => this.updateStatsDashboard().catch(() => {}), 30 * 60 * 1000);
+      } else if (this.name === 'admin' || this.name === 'mod') {
+        await registerStaffCommands(readyClient, this.token, this.guildId, this.name).catch((err) => {
+          console.error(`⚠️ [${this.name}] Erreur commandes staff :`, err.message);
+        });
       }
 
       try {
@@ -154,6 +159,12 @@ class AfkBotRunner {
       this.client.on(Events.InteractionCreate, (interaction) => {
         this.handleInteraction(interaction).catch((err) => {
           console.error(`⚠️ [${this.name}] Erreur interaction :`, err.message);
+        });
+      });
+    } else if (this.name === 'admin' || this.name === 'mod') {
+      this.client.on(Events.InteractionCreate, (interaction) => {
+        handleStaffInteraction(interaction).catch((err) => {
+          console.error(`⚠️ [${this.name}] Erreur commande staff :`, err.message);
         });
       });
     }
