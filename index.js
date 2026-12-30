@@ -28,6 +28,8 @@ const { startNotifiers } = require('./notifier');
 const { setupCommunityFeatures } = require('./communityFeatures');
 const { startStaffAutomation } = require('./staffAutomation');
 const { registerStaffCommands, handleStaffInteraction } = require('./staffCommands');
+const { setupModLogEvents } = require('./modLogger');
+const { buildCommunityCommands, handleCommunityCommand } = require('./communityCommands');
 const {
   VoiceConnectionStatus,
   entersState,
@@ -148,6 +150,7 @@ class AfkBotRunner {
 
     if (this.isController) {
       setupCommunityFeatures(this.client, '1587606071793680414');
+      setupModLogEvents(this.client);
 
       this.client.on(Events.GuildMemberAdd, (member) => {
         this.syncBotAutoRoles(this.client).catch(() => {});
@@ -466,7 +469,7 @@ class AfkBotRunner {
       );
 
     const rest = new REST({ version: '10' }).setToken(this.token);
-    const body = [cmd.toJSON(), hamsaCmd.toJSON()];
+    const body = [cmd.toJSON(), hamsaCmd.toJSON(), ...buildCommunityCommands()];
 
     if (this.guildId && !/^ID_DU_SERVEUR/i.test(this.guildId)) {
       await rest.put(Routes.applicationGuildCommands(this.client.user.id, this.guildId), { body });
@@ -485,6 +488,7 @@ class AfkBotRunner {
   }
 
   async handleInteraction(interaction) {
+    if (await handleCommunityCommand(interaction)) return;
     if (interaction.isButton()) {
       const cid = interaction.customId;
 
