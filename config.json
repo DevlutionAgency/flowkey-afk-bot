@@ -47,6 +47,17 @@
       }
     },
     {
+      "name": "mod",
+      "tokenEnv": "DISCORD_TOKEN_MOD",
+      "voiceChannelId": "",
+      "autoRoleId": "1476866552304238654",
+      "presence": {
+        "status": "online",
+        "activityName": "FLOKY Moderation",
+        "activityType": "Watching"
+      }
+    },
+    {
       "name": "chloe",
       "tokenEnv": "DISCORD_TOKEN_1",
       "voiceChannelId": "1475237181260828782",
